@@ -1,4 +1,10 @@
-export { createPlatformClient, loginUrl, type PlatformClientOptions } from './client';
+export { createPlatformClient, loginUrl, signupUrl, type PlatformClientOptions } from './client';
+export {
+  PLATFORM_CANONICAL_BASE_URL,
+  PlatformContractError,
+  assertPlatformBaseUrl,
+  assertProductOAuthClientId,
+} from './guardrails';
 export {
   buildAuthorizeUrl,
   createPkcePair,

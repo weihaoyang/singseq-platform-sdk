@@ -5076,6 +5076,15 @@ type PlatformClientOptions = {
 };
 declare function createPlatformClient(options: PlatformClientOptions): openapi_fetch.Client<paths, `${string}/${string}`>;
 declare function loginUrl(baseUrl: string, returnPath?: string): string;
+declare function signupUrl(baseUrl: string, returnPath?: string): string;
+
+declare const PLATFORM_CANONICAL_BASE_URL = "https://platform.singseq.com";
+declare class PlatformContractError extends Error {
+    readonly code: 'invalid_platform_base_url' | 'forbidden_direct_idp_base_url' | 'retired_legacy_base_url' | 'forbidden_casdoor_client_id';
+    constructor(code: PlatformContractError['code'], message: string);
+}
+declare function assertPlatformBaseUrl(baseUrl: string): URL;
+declare function assertProductOAuthClientId(clientId: string): string;
 
 type PkcePair = {
     verifier: string;
@@ -5120,4 +5129,4 @@ declare function revokeOAuthToken(options: {
     fetch?: typeof fetch;
 }): Promise<Response>;
 
-export { type OAuthToken, type PkcePair, type PlatformClientOptions, buildAuthorizeUrl, type components, createPkcePair, createPlatformClient, exchangeAuthorizationCode, loginUrl, type operations, type paths, randomOAuthState, refreshOAuthToken, revokeOAuthToken };
+export { type OAuthToken, PLATFORM_CANONICAL_BASE_URL, type PkcePair, type PlatformClientOptions, PlatformContractError, assertPlatformBaseUrl, assertProductOAuthClientId, buildAuthorizeUrl, type components, createPkcePair, createPlatformClient, exchangeAuthorizationCode, loginUrl, type operations, type paths, randomOAuthState, refreshOAuthToken, revokeOAuthToken, signupUrl };

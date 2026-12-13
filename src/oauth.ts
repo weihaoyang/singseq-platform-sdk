@@ -1,3 +1,5 @@
+import { assertPlatformBaseUrl, assertProductOAuthClientId } from './guardrails';
+
 export type PkcePair = { verifier: string; challenge: string };
 
 const base64Url = (bytes: Uint8Array) => {
@@ -18,6 +20,11 @@ export async function createPkcePair(): Promise<PkcePair> {
   return { verifier, challenge: base64Url(new Uint8Array(digest)) };
 }
 
+/**
+ * Builds the SingSeq Platform PKCE OAuth authorize URL (`/api/v1/oauth/authorize`).
+ * Always target `https://platform.singseq.com` with a registered product client_id;
+ * never point directly at Casdoor (`https://id.singseq.com`).
+ */
 export function buildAuthorizeUrl(options: {
   baseUrl: string;
   clientId: string;
@@ -26,9 +33,11 @@ export function buildAuthorizeUrl(options: {
   state: string;
   codeChallenge: string;
 }) {
+  assertPlatformBaseUrl(options.baseUrl);
+  const clientId = assertProductOAuthClientId(options.clientId);
   const url = new URL('/api/v1/oauth/authorize', options.baseUrl);
   url.search = new URLSearchParams({
-    client_id: options.clientId,
+    client_id: clientId,
     redirect_uri: options.redirectUri,
     response_type: 'code',
     scope: options.scope.join(' '),
@@ -48,6 +57,7 @@ export type OAuthToken = {
 };
 
 async function tokenRequest(baseUrl: string, body: Record<string, string>, fetchImpl: typeof fetch) {
+  assertPlatformBaseUrl(baseUrl);
   const response = await fetchImpl(new URL('/api/v1/oauth/token', baseUrl), {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -72,9 +82,10 @@ export function exchangeAuthorizationCode(options: {
   verifier: string;
   fetch?: typeof fetch;
 }) {
+  const clientId = assertProductOAuthClientId(options.clientId);
   return tokenRequest(options.baseUrl, {
     grant_type: 'authorization_code',
-    client_id: options.clientId,
+    client_id: clientId,
     code: options.code,
     redirect_uri: options.redirectUri,
     code_verifier: options.verifier,
@@ -87,9 +98,10 @@ export function refreshOAuthToken(options: {
   refreshToken: string;
   fetch?: typeof fetch;
 }) {
+  const clientId = assertProductOAuthClientId(options.clientId);
   return tokenRequest(options.baseUrl, {
     grant_type: 'refresh_token',
-    client_id: options.clientId,
+    client_id: clientId,
     refresh_token: options.refreshToken,
   }, options.fetch ?? fetch);
 }
@@ -101,11 +113,13 @@ export function revokeOAuthToken(options: {
   tokenTypeHint?: 'access_token' | 'refresh_token';
   fetch?: typeof fetch;
 }) {
+  assertPlatformBaseUrl(options.baseUrl);
+  const clientId = assertProductOAuthClientId(options.clientId);
   return (options.fetch ?? fetch)(new URL('/api/v1/oauth/revoke', options.baseUrl), {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
-      client_id: options.clientId,
+      client_id: clientId,
       token: options.token,
       ...(options.tokenTypeHint ? { token_type_hint: options.tokenTypeHint } : {}),
     }),
